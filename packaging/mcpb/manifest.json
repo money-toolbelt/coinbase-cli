@@ -11,11 +11,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/piekstra/coinbase-cli"
+    "url": "https://github.com/money-toolbelt/coinbase-cli"
   },
-  "homepage": "https://github.com/piekstra/coinbase-cli",
-  "documentation": "https://github.com/piekstra/coinbase-cli#use-with-claude",
-  "support": "https://github.com/piekstra/coinbase-cli/issues",
+  "homepage": "https://github.com/money-toolbelt/coinbase-cli",
+  "documentation": "https://github.com/money-toolbelt/coinbase-cli#use-with-claude",
+  "support": "https://github.com/money-toolbelt/coinbase-cli/issues",
   "license": "AGPL-3.0-only",
   "keywords": ["coinbase", "crypto", "finance", "transactions", "read-only"],
   "server": {
