@@ -15,7 +15,7 @@ Conforms to the [`piekstra-cli` spec v1](https://github.com/piekstra/cli-common)
 ## Install
 
 ```console
-$ cargo install --git https://github.com/piekstra/coinbase-cli
+$ cargo install --git https://github.com/money-toolbelt/coinbase-cli
 ```
 
 or from a clone, which also re-signs the binary so macOS keychain grants survive
@@ -142,7 +142,7 @@ $ claude mcp add coinbase -- cbase mcp
 ```
 
 **Claude Desktop.** Download `cbase-<version>.mcpb` from the
-[latest release](https://github.com/piekstra/coinbase-cli/releases/latest)
+[latest release](https://github.com/money-toolbelt/coinbase-cli/releases/latest)
 and open it. Claude Desktop asks for the key's name and private key (the two
 values in the JSON file Coinbase gave you), keeps them in its own secure
 store, and passes them to the bundled binary as `CBASE_API_KEY_NAME` and

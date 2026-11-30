@@ -22,7 +22,7 @@ use cbase::credential::{self, Credential};
 use cbase::mcp::{CoinbaseTools, LiveSource};
 
 const BIN: &str = "cbase";
-const REPO: &str = "piekstra/coinbase-cli";
+const REPO: &str = "money-toolbelt/coinbase-cli";
 
 /// Coinbase accounts and transaction history from the command line — balances,
 /// the full ledger, and cost-basis raw material. Read-only. Unofficial.
