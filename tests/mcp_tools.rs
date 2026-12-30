@@ -111,7 +111,9 @@ fn the_tools_are_reads_and_stay_small() {
         assert!(tool.get("_meta").is_none(), "no write markers on a read");
     }
     assert!(definition_size(&t, ACCOUNTS_TOOL) < 2_500);
-    assert!(definition_size(&t, TRANSACTIONS_TOOL) < 3_500);
+    // cli-common v0.34.0 put `warnings` into every list tool's output schema,
+    // about 240 characters; the transactions tool is a list.
+    assert!(definition_size(&t, TRANSACTIONS_TOOL) < 3_750);
 }
 
 // ---- coinbase_accounts -------------------------------------------------------
