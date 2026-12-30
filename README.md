@@ -212,8 +212,10 @@ the key in its own secure store (Claude Desktop) passes it instead as two
 environment variables, `CBASE_API_KEY_NAME` and `CBASE_API_PRIVATE_KEY`;
 when both are set, requests and `cbase mcp` use them and do not read the
 keychain. `auth status`, `auth login` and `auth set-credential` still read it,
-to report or check the key stored there. See
-[SECURITY.md](SECURITY.md).
+to report or check the key stored there. Without a terminal, a keychain read
+waits 60 seconds for its dialog to be answered, then fails with exit 3
+(`key_not_read`); `CBASE_KEYCHAIN_WAIT` sets another wait in seconds, `0` for
+none. See [SECURITY.md](SECURITY.md).
 
 ## Development
 

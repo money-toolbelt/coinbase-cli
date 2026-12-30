@@ -81,6 +81,13 @@ The Worker module reads the same two names from the Worker's secrets
 (`credential::key_from_parts`) and has no other source. `Credential` has a hand-written `Debug` so a stray
 `{:?}` can't leak it — don't derive `Debug` over key material.
 
+**A keychain read without a terminal is bounded.** With none of stdin, stdout
+and stderr a terminal (`cbase mcp` under Claude Desktop, a scheduled run), a
+read that raises a dialog nobody answers ends after 60 seconds with exit 3
+(`key_not_read`). `CBASE_KEYCHAIN_WAIT` sets another wait in seconds, `0` for
+none. Every store comes from `credential_store` in `src/main.rs`, which keeps
+that bound; a store built with `CredentialStore::new` has none.
+
 **No key material in the repo.** Tests that need a key generate a throwaway one
 at runtime. There must never be a `.pem` in `tests/fixtures/`.
 

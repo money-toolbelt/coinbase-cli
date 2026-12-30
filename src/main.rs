@@ -107,6 +107,15 @@ fn main() {
     }
 }
 
+/// The keychain store: `piekstra.cbase`, with cli-common's bound on a read without
+/// a terminal, or the service `CBASE_KEYCHAIN_SERVICE` names (see [`run`]).
+fn credential_store() -> CredentialStore {
+    match std::env::var("CBASE_KEYCHAIN_SERVICE") {
+        Ok(service) if !service.is_empty() => CredentialStore::new(service),
+        _ => CredentialStore::for_binary(BIN),
+    }
+}
+
 fn run(cli: &Cli) -> Result<(), CliError> {
     let store = ConfigStore::new(BIN);
     // `CBASE_KEYCHAIN_SERVICE` exists for the test suite: pointing it at a
@@ -117,10 +126,7 @@ fn run(cli: &Cli) -> Result<(), CliError> {
     // builds, throw a macOS keychain prompt per rebuild). It renames which
     // entry is read; it never carries key material, so secrets still arrive
     // only via keychain/stdin/env.
-    let creds = match std::env::var("CBASE_KEYCHAIN_SERVICE") {
-        Ok(service) if !service.is_empty() => CredentialStore::new(service),
-        _ => CredentialStore::for_binary(BIN),
-    };
+    let creds = credential_store();
     let cfg: Config = store.load()?;
     let ctx = Ctx {
         common: &cli.common,
@@ -135,7 +141,9 @@ fn run(cli: &Cli) -> Result<(), CliError> {
         Command::Transactions(cmd) => transactions::run(&ctx, cmd),
         Command::Api(args) => api::run(&ctx, args),
         Command::Mcp(args) => {
-            let creds = CredentialStore::new(creds.service());
+            // A store of its own, made as `creds` was, so it keeps the bound on a
+            // keychain read without a terminal (60 s, or `CBASE_KEYCHAIN_WAIT`).
+            let creds = credential_store();
             let source = LiveSource::new(cfg.clone(), creds, cli.common.verbose);
             pk_cli_mcp::run(args, CoinbaseTools::new(source, cfg.account()))
         }
