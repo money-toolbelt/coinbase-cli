@@ -6,7 +6,7 @@ The canonical agent guide for this repo. `CLAUDE.md` points here.
 
 A piekstra-family CLI (spec `piekstra-cli/1`) over the **Coinbase App API** at
 `api.coinbase.com`. Thin layer over the shared `pk-cli-*` crates from
-[cli-common](https://github.com/piekstra/cli-common), pinned to tag **v0.27.0**.
+[cli-common](https://github.com/piekstra/cli-common), pinned to tag **v0.60.0**.
 
 Binary `cbase`, crate `coinbase-cli`, lib `cbase`. The library builds two
 ways: feature `native` (the default) is everything the binary needs, and
@@ -80,6 +80,13 @@ the key from its own secure store; half a pair is exit 3, never a fall-back.
 The Worker module reads the same two names from the Worker's secrets
 (`credential::key_from_parts`) and has no other source. `Credential` has a hand-written `Debug` so a stray
 `{:?}` can't leak it — don't derive `Debug` over key material.
+
+**A keychain read without a terminal is bounded.** With none of stdin, stdout
+and stderr a terminal (`cbase mcp` under Claude Desktop, a scheduled run), a
+read that raises a dialog nobody answers ends after 60 seconds with exit 3
+(`key_not_read`). `CBASE_KEYCHAIN_WAIT` sets another wait in seconds, `0` for
+none. Every store comes from `credential_store` in `src/main.rs`, which keeps
+that bound; a store built with `CredentialStore::new` has none.
 
 **No key material in the repo.** Tests that need a key generate a throwaway one
 at runtime. There must never be a `.pem` in `tests/fixtures/`.

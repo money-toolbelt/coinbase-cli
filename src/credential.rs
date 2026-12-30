@@ -187,9 +187,29 @@ fn normalize_private_key(raw: &str) -> String {
 /// service running — which is exactly what CI is, and how this was found.
 #[cfg(feature = "native")]
 pub fn read_stored_key(creds: &CredentialStore) -> Result<Option<Secret>, CliError> {
-    match creds.get(KEYCHAIN_ACCOUNT) {
-        Err(CliError::Keychain(msg)) => Err(CliError::Auth(keychain_unavailable(&msg))),
-        other => other,
+    creds.get(KEYCHAIN_ACCOUNT).map_err(keychain_as_auth)
+}
+
+/// A keychain failure as the auth error [`read_stored_key`] returns; any other
+/// error unchanged.
+///
+/// Matched on the error's base: since cli-common v0.56 a failed read carries a
+/// reason (`key_not_read`, or `credential_unreadable` for an item that is not
+/// text), which makes it `CliError::Detailed`, and a pattern on
+/// `CliError::Keychain` alone no longer sees it. The reason is kept, so the
+/// MCP layer still tells a model not to ask for a new key. A keychain this
+/// process cannot reach (`keychain_unreachable`, exit 5) and an unanswered
+/// dialog (`key_not_read`, already exit 3 with its own remedy) are not
+/// `Keychain` errors and pass through.
+#[cfg(feature = "native")]
+fn keychain_as_auth(e: CliError) -> CliError {
+    if !matches!(e.base(), CliError::Keychain(_)) {
+        return e;
+    }
+    let auth = CliError::Auth(keychain_unavailable(e.message()));
+    match e.reason() {
+        Some(reason) => auth.because(reason),
+        None => auth,
     }
 }
 
@@ -201,7 +221,9 @@ pub fn read_stored_key(creds: &CredentialStore) -> Result<Option<Secret>, CliErr
 pub fn peek_stored_key(creds: &CredentialStore) -> (Option<Secret>, Option<String>) {
     match creds.get(KEYCHAIN_ACCOUNT) {
         Ok(v) => (v, None),
-        Err(CliError::Keychain(msg)) => (None, Some(keychain_unavailable(&msg))),
+        Err(e) if matches!(e.base(), CliError::Keychain(_)) => {
+            (None, Some(keychain_unavailable(e.message())))
+        }
         Err(e) => (None, Some(e.to_string())),
     }
 }
@@ -334,6 +356,29 @@ impl fmt::Debug for Credential {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(feature = "native")]
+    #[test]
+    fn a_keychain_failure_with_a_reason_is_still_exit_three_and_keeps_the_reason() {
+        use pk_cli_core::Reason;
+        let failed = CliError::Keychain("reading credential: no secret service".into())
+            .because(Reason::KeyNotRead);
+        let e = keychain_as_auth(failed);
+        assert_eq!(e.exit_code(), 3);
+        assert_eq!(e.reason(), Some(Reason::KeyNotRead));
+        assert!(e.message().contains("no secret service"), "{}", e.message());
+        assert!(e.message().contains("set-credential"), "{}", e.message());
+
+        let plain = keychain_as_auth(CliError::Keychain("opening keychain entry".into()));
+        assert_eq!(plain.exit_code(), 3);
+        assert_eq!(plain.reason(), None);
+
+        let unreachable = CliError::Upstream("cannot reach the keychain".into())
+            .because(Reason::KeychainUnreachable);
+        let e = keychain_as_auth(unreachable);
+        assert_eq!(e.exit_code(), 5);
+        assert_eq!(e.reason(), Some(Reason::KeychainUnreachable));
+    }
 
     /// A P-256 key generated fresh per test run. No key-shaped bytes are ever
     /// committed to this repo — a PEM in the tree is a gitleaks finding and a
